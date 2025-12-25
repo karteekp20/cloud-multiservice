@@ -1,0 +1,175 @@
+CLOUD ONBOARDING REFACTORING - FILES CREATED/MODIFIED
+=====================================================
+
+📁 CORE ARCHITECTURE FILES (NEW)
+================================
+
+1. app/core/exceptions.py
+   - Custom exception hierarchy for cloud onboarding
+   - CloudOnboardingException (base)
+   - ProviderNotSupportedError
+   - ProviderAuthenticationError
+   - InvalidOnboardingParametersError
+   - RoleAssumptionError (AWS-specific)
+   - ResourceDiscoveryError
+   - VerificationError
+   - ConfigurationError
+
+2. app/core/enums.py
+   - CloudProvider enum (AWS, AZURE, GCP)
+   - OnboardingStatus enum (PENDING, IN_PROGRESS, VERIFIED, FAILED, REVOKED)
+   - ResourceType enum (COMPUTE, STORAGE, DATABASE, NETWORK)
+
+3. app/services/base_onboarding_strategy.py
+   - Abstract base class for all cloud providers
+   - CloudOnboardingStrategy interface
+   - OnboardingRequest, VerificationRequest base classes
+   - OnboardingResponse, VerificationResponse base classes
+
+4. app/services/aws_onboarding_strategy.py
+   - AWS implementation of CloudOnboardingStrategy
+   - AwsOnboardingStrategy class
+   - AwsOnboardingRequest, AwsVerificationRequest classes
+   - CloudFormation template generation
+   - STS AssumeRole implementation
+   - Resource discovery (EC2, S3, RDS, VPCs)
+   - Proper error handling
+
+5. app/services/onboarding_factory.py
+   - OnboardingStrategyFactory class
+   - Strategy creation and caching
+   - Provider registration mechanism
+   - Support for dynamic provider registration
+
+6. app/routes/onboarding.py
+   - Provider-agnostic API routes
+   - POST /onboarding/{provider}/initiate
+   - POST /onboarding/{provider}/verify/{account_id}
+   - DELETE /onboarding/{provider}/revoke/{account_id}
+   - GET /onboarding/providers/supported
+   - Comprehensive error handling
+
+📁 TESTING FILES (NEW)
+======================
+
+7. tests/unit/test_onboarding_strategy.py
+   - Complete test suite for refactored code
+   - TestAwsOnboardingStrategy class
+   - TestOnboardingStrategyFactory class
+   - 20+ test cases covering:
+     * Configuration validation
+     * Onboarding initiation
+     * Parameter validation
+     * Role assumption (success & failure)
+     * Account verification
+     * Resource discovery
+     * Factory caching
+     * Provider registration
+
+📁 DOCUMENTATION FILES (NEW)
+============================
+
+8. ONBOARDING_ARCHITECTURE.md
+   - Comprehensive architecture documentation
+   - Architecture diagram
+   - Component descriptions
+   - Request/response flow examples
+   - How to add new providers
+   - Testing approach
+   - Error handling strategy
+   - Database schema for future implementation
+
+9. REFACTORING_SUMMARY.md
+   - Before/after comparison
+   - List of all new files
+   - Key improvements
+   - Integration steps
+   - Testing checklist
+   - Next steps for Azure/GCP
+
+10. QUICK_REFERENCE.md
+    - File structure overview
+    - How to use the API
+    - How to add new providers
+    - Exception handling reference
+    - Testing patterns
+    - Running tests
+    - Deprecated vs new endpoints
+    - Error response format
+    - Environment variables
+    - Key classes reference
+    - Architecture principles
+
+11. FILES_CREATED.txt (THIS FILE)
+    - Overview of all created/modified files
+
+📁 DEPRECATED FILES (KEEP FOR NOW)
+==================================
+
+The following files are deprecated but kept for backward compatibility:
+
+- app/services/aws_service.py
+  Old AWS service class. Replaced by AwsOnboardingStrategy.
+  Can be deleted once all clients migrate to new routes.
+
+- app/routes/accounts.py
+  Old AWS-specific routes. Replaced by onboarding.py.
+  Can be deleted once all clients migrate to new routes.
+
+MIGRATION NOTES
+===============
+
+1. Old routes (/api/v1/accounts/onboard/aws, /api/v1/accounts/verify/aws/{id})
+   still work during transition period.
+
+2. New routes (/api/v1/onboarding/{provider}/initiate, etc.)
+   support multiple cloud providers with same interface.
+
+3. Both can coexist - update clients gradually to new routes.
+
+4. Once all clients migrated, delete old files.
+
+TESTING
+=======
+
+Run tests:
+  pytest tests/unit/test_onboarding_strategy.py -v
+
+Run with coverage:
+  pytest tests/unit/test_onboarding_strategy.py --cov=app.services
+
+Run specific test:
+  pytest tests/unit/test_onboarding_strategy.py::TestAwsOnboardingStrategy -v
+
+INTEGRATION
+===========
+
+To use the new routes, update src/main.py:
+
+  from app.routes import health, onboarding
+  
+  app.include_router(health.router)
+  app.include_router(onboarding.router)  # Add this
+  # app.include_router(accounts.router)  # Optional: keep for backward compat
+
+KEY IMPROVEMENTS
+================
+
+✅ Loose Coupling - Routes don't know about AWS-specific logic
+✅ Proper Exception Handling - Custom exceptions for different scenarios
+✅ Testability - Mock-friendly design with clear dependencies
+✅ Extensibility - Add new providers without modifying routes
+✅ Error Handling - Detailed error information in responses
+✅ Async Support - All methods use async/await pattern
+✅ Code Reuse - Single route logic works for all providers
+
+NEXT STEPS
+==========
+
+1. Run tests to ensure everything works
+2. Update src/main.py to include new routes
+3. Test new endpoints with AWS account
+4. Update documentation/API specs
+5. Migrate clients to new endpoints
+6. (Future) Implement Azure and GCP strategies
+7. (Future) Connect database for persistence

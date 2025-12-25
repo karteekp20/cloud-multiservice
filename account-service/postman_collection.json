@@ -1,0 +1,308 @@
+{
+  "info": {
+    "name": "Cloud Onboarding API",
+    "description": "API endpoints for cloud account onboarding (AWS, Azure, GCP)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Health & Status",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8000/health",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8000",
+              "path": ["health"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Supported Providers",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8000/api/v1/onboarding/providers/supported",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8000",
+              "path": ["api", "v1", "onboarding", "providers", "supported"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Root Endpoint",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8000/",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8000",
+              "path": [""]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "AWS Onboarding",
+      "item": [
+        {
+          "name": "1. Initiate AWS Onboarding",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"account_name\": \"Production AWS Account\",\n  \"account_identifier\": \"prod-aws-001\",\n  \"contact_email\": \"admin@company.com\",\n  \"aws_account_number\": \"123456789012\",\n  \"aws_role_name\": \"OnboardingServiceRole\"\n}"
+            },
+            "url": {
+              "raw": "http://localhost:8000/api/v1/onboarding/aws/initiate",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8000",
+              "path": ["api", "v1", "onboarding", "aws", "initiate"]
+            },
+            "description": "Initiates AWS account onboarding. Returns CloudFormation template and onboarding token."
+          },
+          "response": []
+        },
+        {
+          "name": "2. Verify AWS Account",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"aws_account_number\": \"123456789012\",\n  \"aws_role_arn\": \"arn:aws:iam::123456789012:role/OnboardingServiceRole\",\n  \"external_id\": \"550e8400-e29b-41d4-a716-446655440002\"\n}"
+            },
+            "url": {
+              "raw": "http://localhost:8000/api/v1/onboarding/aws/verify/550e8400-e29b-41d4-a716-446655440000",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8000",
+              "path": ["api", "v1", "onboarding", "aws", "verify", "550e8400-e29b-41d4-a716-446655440000"]
+            },
+            "description": "Verifies AWS account and discovers resources. Requires CloudFormation stack to be deployed first."
+          },
+          "response": []
+        },
+        {
+          "name": "3. Revoke AWS Account Access",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8000/api/v1/onboarding/aws/revoke/550e8400-e29b-41d4-a716-446655440000",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8000",
+              "path": ["api", "v1", "onboarding", "aws", "revoke", "550e8400-e29b-41d4-a716-446655440000"]
+            },
+            "description": "Revokes access to the AWS account."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Error Testing",
+      "item": [
+        {
+          "name": "Missing Required Field",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"account_name\": \"Test Account\",\n  \"account_identifier\": \"test-001\"\n}"
+            },
+            "url": {
+              "raw": "http://localhost:8000/api/v1/onboarding/aws/initiate",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8000",
+              "path": ["api", "v1", "onboarding", "aws", "initiate"]
+            },
+            "description": "Test error handling - missing required fields"
+          },
+          "response": []
+        },
+        {
+          "name": "Unsupported Provider",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"account_name\": \"Test Account\",\n  \"account_identifier\": \"test-001\",\n  \"contact_email\": \"test@example.com\",\n  \"azure_tenant_id\": \"12345\"\n}"
+            },
+            "url": {
+              "raw": "http://localhost:8000/api/v1/onboarding/azure/initiate",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8000",
+              "path": ["api", "v1", "onboarding", "azure", "initiate"]
+            },
+            "description": "Test error handling - unsupported provider (Azure not implemented yet)"
+          },
+          "response": []
+        },
+        {
+          "name": "Invalid Provider Format",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"account_name\": \"Test Account\",\n  \"account_identifier\": \"test-001\",\n  \"contact_email\": \"test@example.com\"\n}"
+            },
+            "url": {
+              "raw": "http://localhost:8000/api/v1/onboarding/invalid-provider/initiate",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8000",
+              "path": ["api", "v1", "onboarding", "invalid-provider", "initiate"]
+            },
+            "description": "Test error handling - completely invalid provider"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Legacy APIs (Deprecated)",
+      "item": [
+        {
+          "name": "DEPRECATED: Initiate AWS Onboarding",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"account_name\": \"Test Account\",\n  \"account_identifier\": \"test-001\",\n  \"contact_email\": \"test@example.com\",\n  \"aws_account_number\": \"123456789012\",\n  \"aws_role_name\": \"OnboardingServiceRole\"\n}"
+            },
+            "url": {
+              "raw": "http://localhost:8000/api/v1/accounts/onboard/aws",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8000",
+              "path": ["api", "v1", "accounts", "onboard", "aws"]
+            },
+            "description": "Old AWS-specific endpoint. DEPRECATED - Use /api/v1/onboarding/aws/initiate instead"
+          },
+          "response": []
+        },
+        {
+          "name": "DEPRECATED: Verify AWS Account",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": ""
+            },
+            "url": {
+              "raw": "http://localhost:8000/api/v1/accounts/verify/aws/550e8400-e29b-41d4-a716-446655440000?aws_account_number=123456789012&aws_role_arn=arn:aws:iam::123456789012:role/OnboardingServiceRole&external_id=ext-id-123",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8000",
+              "path": ["api", "v1", "accounts", "verify", "aws", "550e8400-e29b-41d4-a716-446655440000"],
+              "query": [
+                {
+                  "key": "aws_account_number",
+                  "value": "123456789012"
+                },
+                {
+                  "key": "aws_role_arn",
+                  "value": "arn:aws:iam::123456789012:role/OnboardingServiceRole"
+                },
+                {
+                  "key": "external_id",
+                  "value": "ext-id-123"
+                }
+              ]
+            },
+            "description": "Old AWS-specific endpoint. DEPRECATED - Use /api/v1/onboarding/aws/verify/{id} instead"
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8000",
+      "type": "string"
+    },
+    {
+      "key": "account_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "external_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "aws_account_number",
+      "value": "123456789012",
+      "type": "string"
+    }
+  ]
+}

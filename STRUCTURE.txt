@@ -1,0 +1,158 @@
+Cloud Multiservice Project Structure
+====================================
+
+cloud-multiservice/
+│
+├── 🌐 API Gateway (Port 8000)
+│   └── api-service/
+│       ├── src/
+│       │   ├── main.py (FastAPI entry point)
+│       │   └── app/
+│       │       ├── core/ (config, logging)
+│       │       └── middleware/ (correlation, errors)
+│       ├── Dockerfile
+│       ├── requirements.txt
+│       └── .env.example
+│
+├── 📊 Account Service (Port 8001)
+│   └── account-service/
+│       ├── src/
+│       │   ├── main.py
+│       │   └── app/
+│       │       ├── core/
+│       │       └── middleware/
+│       ├── Dockerfile
+│       ├── requirements.txt
+│       └── .env.example
+│
+├── 🔐 Auth Service (Port 8002)
+│   └── auth-service/
+│       ├── src/
+│       │   ├── main.py
+│       │   └── app/
+│       │       ├── core/
+│       │       └── middleware/
+│       ├── Dockerfile
+│       ├── requirements.txt
+│       └── .env.example
+│
+├── 📧 Notification Service (Port 8003)
+│   └── notification-service/
+│       ├── src/
+│       │   ├── main.py
+│       │   └── app/
+│       │       ├── core/
+│       │       └── middleware/
+│       ├── Dockerfile
+│       ├── requirements.txt
+│       └── .env.example
+│
+├── 📦 Shared Library
+│   └── shared-lib/
+│       ├── src/shared/
+│       │   ├── __init__.py
+│       │   ├── models.py (Pydantic models)
+│       │   ├── exceptions.py (Custom exceptions)
+│       │   └── validators.py (Shared validation)
+│       └── setup.py
+│
+├── 🐳 Infrastructure
+│   ├── docker-compose.yml (Orchestration)
+│   ├── scripts/
+│   │   ├── start.sh (Start all services)
+│   │   ├── stop.sh (Stop all services)
+│   │   └── logs.sh (View service logs)
+│   └── .env.example (Shared env template)
+│
+└── 📚 Documentation
+    ├── README.md (Project overview)
+    ├── SETUP.md (Setup instructions)
+    ├── ARCHITECTURE.md (Architecture details)
+    └── STRUCTURE.txt (This file)
+
+Key Features:
+=============
+✓ Each service is completely independent
+✓ Own requirements.txt per service
+✓ Own Dockerfile per service
+✓ Own .env configuration per service
+✓ Shared logging, config patterns
+✓ Correlation ID tracking across services
+✓ Structured JSON logging
+✓ Docker Compose orchestration
+✓ Easy to scale horizontally
+
+Services Overview:
+==================
+
+API Gateway (8000)
+  - Entry point for all requests
+  - Routes to other services
+  - Lightweight, stateless
+  - Dependencies: None (external only)
+
+Account Service (8001)
+  - Cloud account management
+  - Database: PostgreSQL
+  - Cache: Redis
+  - Future: CRUD endpoints, models, repositories
+
+Auth Service (8002)
+  - Authentication & authorization
+  - JWT token management
+  - Cache: Redis
+  - Future: Token validation, user management
+
+Notification Service (8003)
+  - Email & Slack notifications
+  - Event-driven
+  - Cache: Redis
+  - Future: Event handlers, notification queue
+
+Infrastructure (Shared):
+  - PostgreSQL (5432) - Persistent data
+  - Redis (6379) - Caching & events
+
+Quick Start:
+============
+
+1. Start all services:
+   ./scripts/start.sh
+
+2. Test health:
+   curl http://localhost:8000/health
+
+3. View logs:
+   docker-compose logs -f
+
+4. Stop all:
+   ./scripts/stop.sh
+
+Development:
+============
+
+Each service can be developed independently:
+
+cd account-service
+python -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env
+uvicorn src.main:app --port 8001 --reload
+
+Dependencies:
+=============
+
+API Gateway → (none)
+Account → PostgreSQL, Redis
+Auth → Redis
+Notification → Redis
+
+No circular dependencies - services can be deployed independently!
+
+Scale:
+======
+
+To run multiple instances (modify docker-compose.yml ports):
+
+docker-compose up --scale account-service=3

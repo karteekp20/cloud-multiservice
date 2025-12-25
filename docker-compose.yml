@@ -1,0 +1,169 @@
+version: '3.8'
+
+services:
+  # ==================== POSTGRES ====================
+  postgres:
+    image: postgres:16-alpine
+    container_name: cloud-postgres
+    environment:
+      POSTGRES_USER: cloud_user
+      POSTGRES_PASSWORD: cloud_password
+      POSTGRES_DB: cloud_user
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./account-service/docker/init-db.sql:/docker-entrypoint-initdb.d/01-init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cloud_user"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - cloud_network
+
+  # ==================== REDIS ====================
+  redis:
+    image: redis:7-alpine
+    container_name: cloud-redis
+    command: redis-server --appendonly yes
+    ports:
+      - "6380:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - cloud_network
+
+  # ==================== API GATEWAY ====================
+  api-gateway:
+    build:
+      context: ./api-service
+      dockerfile: Dockerfile
+    container_name: cloud-api-gateway
+    ports:
+      - "8000:8000"
+    environment:
+      ENVIRONMENT: development
+      DEBUG: "true"
+      SERVER_NAME: api-gateway
+      SERVER_PORT: 8000
+      ACCOUNT_SERVICE_URL: http://account-service:8001
+      AUTH_SERVICE_URL: http://auth-service:8002
+      NOTIFICATION_SERVICE_URL: http://notification-service:8003
+    depends_on:
+      - redis
+    networks:
+      - cloud_network
+    command: uvicorn main:app --host 0.0.0.0 --port 8000 --reload
+
+  # ==================== ACCOUNT SERVICE ====================
+  account-service:
+    build:
+      context: ./account-service
+      dockerfile: Dockerfile
+    container_name: cloud-account-service
+    ports:
+      - "8001:8001"
+    environment:
+      ENVIRONMENT: development
+      DEBUG: "true"
+      SERVER_NAME: account-service
+      SERVER_PORT: 8001
+      DATABASE_URL: postgresql+asyncpg://cloud_user:cloud_password@postgres:5432/cloud_user
+      REDIS_URL: redis://redis:6379/0
+      PYTHONPATH: /app/src
+      PYTHONUNBUFFERED: 1
+      # AWS Configuration for CloudFormation
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-testing}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-testing}
+      AWS_ACCOUNT_ID: ${AWS_ACCOUNT_ID:-123456789012}
+      AWS_REGION: ${AWS_REGION:-us-east-1}
+      CF_TEMPLATE_BUCKET: ${CF_TEMPLATE_BUCKET:-cloud-account-onboarding-templates}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - cloud_network
+    command: python -m uvicorn main:app --host 0.0.0.0 --port 8001 --reload
+
+  # ==================== AUTH SERVICE ====================
+  auth-service:
+    build:
+      context: ./auth-service
+      dockerfile: Dockerfile
+    container_name: cloud-auth-service
+    ports:
+      - "8002:8002"
+    environment:
+      ENVIRONMENT: development
+      DEBUG: "true"
+      SERVER_NAME: auth-service
+      SERVER_PORT: 8002
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - cloud_network
+    command: uvicorn main:app --host 0.0.0.0 --port 8002 --reload
+
+  # ==================== NOTIFICATION SERVICE ====================
+  notification-service:
+    build:
+      context: ./notification-service
+      dockerfile: Dockerfile
+    container_name: cloud-notification-service
+    ports:
+      - "8003:8003"
+    environment:
+      ENVIRONMENT: development
+      DEBUG: "true"
+      SERVER_NAME: notification-service
+      SERVER_PORT: 8003
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - cloud_network
+    command: uvicorn main:app --host 0.0.0.0 --port 8003 --reload
+
+  # ==================== CLOUD WEB UI ====================
+  cloud-web-ui:
+    build:
+      context: ./cloud-web-ui
+      dockerfile: Dockerfile
+    container_name: cloud-web-ui
+    ports:
+      - "3000:3000"
+    environment:
+      REACT_APP_API_GATEWAY_URL: http://api-gateway:8000
+      REACT_APP_ACCOUNT_SERVICE_URL: http://account-service:8001
+      REACT_APP_AUTH_SERVICE_URL: http://auth-service:8002
+      REACT_APP_API_URL: http://api-gateway:8000
+      NODE_ENV: development
+    depends_on:
+      - api-gateway
+      - account-service
+      - auth-service
+    networks:
+      - cloud_network
+    volumes:
+      - ./cloud-web-ui/src:/app/src
+
+networks:
+  cloud_network:
+    driver: bridge
+
+volumes:
+  postgres_data:
+    driver: local
+  redis_data:
+    driver: local
